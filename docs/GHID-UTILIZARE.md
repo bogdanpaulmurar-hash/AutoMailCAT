@@ -55,7 +55,7 @@ Regulile se citesc de sus în jos, ca în Outlook. Le ordonezi trăgându-le cu 
 
 ## 4. În fiecare dimineață
 
-1. Deschide **Ziua de azi**. Propunerea este copiată din ultima zi lucrată.
+1. Deschide **Ziua de azi**. Propunerea este copiată din ultima zi lucrată. Sus vezi câți agenți sunt în rotație, câte mailuri s-au alocat, câte așteaptă și câte sunt de verificat; fiecare agent are numărul lui de mailuri din ziua aleasă.
 2. Pentru fiecare agent alege:
    - **În rotație**: primește mailuri prin rotație.
    - **Exclus**: alt task, training, ședință… Alegi motivul din listă și ce primește totuși (firele lui, mailurile în care e numit, To/CC, reguli, importanță High).
@@ -79,7 +79,7 @@ Mailurile la care cineva a schimbat manual categoria nu sunt mutate.
 
 ## 6. Jurnal
 
-Fiecare mail procesat, cu ora, agentul și pasul care a decis (fir, nume, regulă, rotație…). Clic pe un rând arată explicația completă. Poți filtra după agent sau după pas.
+Fiecare mail procesat, cu ora, agentul și pasul care a decis (fir, nume, regulă, rotație…). Clic pe un rând arată explicația completă. Poți căuta după subiect, expeditor sau categorie și poți filtra după agent sau după pas. Butonul de temă din meniu trece între Automat, Luminos și Întunecat.
 
 ## 7. Întrebări frecvente
 

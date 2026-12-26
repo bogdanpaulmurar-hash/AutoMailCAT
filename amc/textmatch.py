@@ -19,8 +19,13 @@ def normalize(text: str | None) -> str:
     """Lower case, no diacritics, punctuation turned into spaces (e-mail addresses are kept)."""
     if not text:
         return ""
-    text = unicodedata.normalize("NFKD", str(text))
-    text = "".join(ch for ch in text if not unicodedata.combining(ch)).lower()
+    text = str(text)
+    if not text.isascii():
+        text = unicodedata.normalize("NFKD", text)
+        # there are only a few distinct accents: removing each one is much faster than testing every character
+        for mark in [ch for ch in set(text) if unicodedata.combining(ch)]:
+            text = text.replace(mark, "")
+    text = text.lower()
     text = _NON_WORD.sub(" ", text)
     # dots only matter inside addresses: drop the ones at word edges
     text = re.sub(r"(?<!\w)\.|\.(?!\w)", " ", text)

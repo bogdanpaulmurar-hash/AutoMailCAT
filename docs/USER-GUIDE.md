@@ -37,7 +37,7 @@ Case and accents do not matter; `*` at the end matches any ending. A rule with n
 
 ## 4. Every morning
 
-1. Open **Today** (the proposal is copied from the last working day).
+1. Open **Today** (the proposal is copied from the last working day). The top shows agents in rotation, mails assigned, waiting and to check; each agent has their own count for the chosen day.
 2. For every agent: **In rotation**, **Out of rotation** (reason from the list + what he still gets) or **Absent** (his mails go to his backup).
 3. **Intervals**: drag the names into order per time interval. Agents out of rotation or absent stay in the list but are skipped.
 4. **Confirm the day** and answer the drop-down questions (mails that arrived before the confirmation, where the rotation starts, send the message or not).
@@ -48,7 +48,7 @@ Edit (e.g. someone becomes *Absent*) and press **Regenerate**. You choose the re
 
 ## 6. Journal
 
-Every processed mail with time, agent and the step that decided. Click a row for the full explanation.
+Every processed mail with time, agent and the step that decided. Click a row for the full explanation. Search by subject, sender or category; filter by agent or step. The theme button in the menu switches between Auto, Light and Dark.
 
 ## 7. FAQ
 

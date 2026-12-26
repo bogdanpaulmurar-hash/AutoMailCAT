@@ -131,6 +131,39 @@ function moveItem(list, from, to) { const [x] = list.splice(from, 1); list.splic
 // ── shell ───────────────────────────────────────────────────────────────
 const VIEWS = ['today', 'agents', 'rules', 'journal', 'team', 'demo', 'setup', 'guide'];
 
+const ICONS = {
+  today: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',
+  agents: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.700 6 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c1.900.900 3 3 3 5.500',
+  rules: 'M4 6h16M7 12h10M10 18h4',
+  journal: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',
+  team: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.900 4.900L7 7M17 17l2.100 2.100M2 12h3M19 12h3M4.900 19.100L7 17M17 7l2.100-2.100',
+  demo: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.800 3h10.400A2 2 0 0 0 19 18l-5-9V3M8 15h8',
+  setup: 'M3 6h7l2 2h9v11H3zM12 11v5M9.500 13.500h5',
+  guide: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .900-1 1.700M12 17h.01',
+  theme: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18M12 7h6M12 12h9M12 17h6',
+};
+function icon(name) {
+  return h('span', { class: 'ico', 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>` });
+}
+
+// initials in a colour that stays the same for one person
+function avatar(a) {
+  const hue = [...String(a.id || '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
+  const initials = `${(a.first_name || '').charAt(0)}${(a.last_name || '').charAt(0)}`.toUpperCase() || '?';
+  return h('span', { class: 'avatar', style: `--hue:${hue}`, 'aria-hidden': 'true' }, initials);
+}
+
+const THEMES = ['auto', 'light', 'dark'];
+function getTheme() { try { const v = localStorage.getItem('amc.theme'); return THEMES.includes(v) ? v : 'auto'; } catch (e) { return 'auto'; } }
+function applyTheme(v) { if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v; }
+function cycleTheme() {
+  const next = THEMES[(THEMES.indexOf(getTheme()) + 1) % THEMES.length];
+  try { localStorage.setItem('amc.theme', next); } catch (e) { /* ignore */ }
+  applyTheme(next);
+  document.getElementById('theme-label').textContent = t('theme_' + next);
+}
+applyTheme(getTheme());
+
 function currentTeam() { return (S.info?.teams || []).find((x) => x.id === S.teamId); }
 
 function engineStatus(st) {
@@ -152,19 +185,24 @@ function renderShell() {
   const team = currentTeam();
   const [cls, label] = engineStatus(team?.status);
   const langBtn = (l) => h('button', { class: LANG === l ? 'on' : '', onclick: () => changeLang(l) }, l.toUpperCase());
-  app.append(h('header', { class: 'top' },
-    h('div', { class: 'brand', html: '' },
-      h('img', { src: 'icons/logo.svg', alt: '', width: 30, height: 30 }),
-      h('div', {}, 'AutoMailCAT', h('small', {}, t('app_tagline')))),
-    (S.info?.teams || []).length ? h('label', { class: 'row small muted' }, t('team'),
-      selectIn(S.teamId, S.info.teams.map((x) => [x.id, x.name + (x.reachable ? '' : ' ⚠')]), (v) => switchTeam(v))) : null,
-    h('div', { class: 'grow' }),
-    team ? h('span', { class: 'pill ' + cls, id: 'engine-pill', title: label }, label) : null,
-    h('div', { class: 'lang', role: 'group', 'aria-label': t('language') }, langBtn('ro'), langBtn('en'))));
   const isDemo = team?.demo || S.info?.demo;
   const views = VIEWS.filter((v) => (v !== 'demo' || isDemo) && (team || ['setup', 'guide'].includes(v)));
-  app.append(h('nav', { class: 'tabs' }, views.map((v) => h('a', { href: '#/' + v, class: S.view === v ? 'on' : '' }, t('nav_' + v)))));
-  app.append(h('main', { id: 'main' }, h('p', { class: 'muted' }, t('loading'))));
+  app.append(h('aside', { class: 'side' },
+    h('div', { class: 'brand' },
+      h('img', { src: 'icons/logo.svg', alt: '', width: 34, height: 34 }),
+      h('div', {}, 'AutoMailCAT', h('small', {}, t('app_tagline')))),
+    (S.info?.teams || []).length ? h('label', { class: 'team-pick' }, h('span', {}, t('team')),
+      selectIn(S.teamId, S.info.teams.map((x) => [x.id, x.name + (x.reachable ? '' : ' ⚠')]), (v) => switchTeam(v))) : null,
+    h('nav', { class: 'tabs' }, views.map((v) => h('a', { href: '#/' + v, class: S.view === v ? 'on' : '', 'aria-current': S.view === v ? 'page' : null }, icon(v), h('span', {}, t('nav_' + v))))),
+    h('div', { class: 'side-foot' },
+      team ? h('span', { class: 'pill ' + cls, id: 'engine-pill', title: label }, label) : null,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn small theme', onclick: cycleTheme, title: t('theme') }, icon('theme'), h('span', { id: 'theme-label' }, t('theme_' + getTheme()))),
+        h('span', { class: 'spacer' }),
+        h('div', { class: 'lang', role: 'group', 'aria-label': t('language') }, langBtn('ro'), langBtn('en'))))));
+  app.append(h('main', { id: 'main' }, h('p', { class: 'muted loading' }, t('loading'))));
+  const active = app.querySelector('nav.tabs a.on');
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 async function changeLang(l) {
@@ -199,12 +237,16 @@ async function route(force) {
   if (!force && S.dirty && view !== S.view && !confirm(t('confirm_leave'))) { location.hash = '#/' + S.view; return; }
   if (view !== S.view || force) S.dirty = false;
   S.view = VIEWS.includes(view) ? view : 'today';
+  // status and team are independent: ask for both at once
+  const early = S.teamId && !['setup', 'guide'].includes(S.view) ? loadTeam() : null;
+  if (early) early.catch(() => {});
+  const teamBefore = S.teamId;
   try { await loadInfo(); } catch (e) { document.getElementById('app').innerHTML = ''; document.getElementById('app').append(h('main', {}, h('div', { class: 'banner bad' }, t('err_network')))); return; }
   if (!S.info.teams.length && !['setup', 'guide'].includes(S.view)) S.view = 'setup';
   renderShell();
   const main = document.getElementById('main');
   try {
-    if (S.teamId && !['setup', 'guide'].includes(S.view)) await loadTeam();
+    if (S.teamId && !['setup', 'guide'].includes(S.view)) await (early && teamBefore === S.teamId ? early : loadTeam());
     main.innerHTML = '';
     await PAGES[S.view](main);
   } catch (e) {
@@ -229,6 +271,7 @@ async function refreshPill() {
     }
     const w = document.getElementById('engine-extra');
     if (w && team) w.replaceWith(engineExtra(team.status));
+    await refreshSummary();
   } catch (e) { /* ignore */ }
 }
 
@@ -258,9 +301,43 @@ function stepLabel(step) { return t('step_' + (step || 'wait')); }
 // ── Today ───────────────────────────────────────────────────────────────
 const PAGES = {};
 
+function summaryTiles() {
+  const sum = S.summary || { total: 0, by_agent: {}, fallback: 0, errors: 0 };
+  const active = S.data.agents.filter((a) => a.active !== false);
+  const inRotation = active.filter((a) => S.plan.agents[a.id]?.state === 'rotation').length;
+  const waiting = S.day === todayIso() ? currentTeam()?.status?.waiting || 0 : 0;
+  const tile = (value, label, kind) => h('div', { class: 'tile ' + (kind || '') }, h('strong', {}, value), h('span', {}, label));
+  return h('div', { class: 'tiles', id: 'tiles' },
+    tile(`${inRotation}/${active.length}`, t('kpi_rotation'), inRotation ? 'ok' : 'bad'),
+    tile(sum.total, t('kpi_total')),
+    tile(waiting, t('kpi_waiting'), waiting ? 'warn' : ''),
+    tile(sum.fallback, t('kpi_fallback'), sum.fallback ? 'warn' : ''),
+    sum.errors ? tile(sum.errors, t('kpi_errors'), 'bad') : null);
+}
+
+function loadBar(id) {
+  const counts = S.summary?.by_agent || {};
+  const n = counts[id] || 0;
+  const max = Math.max(1, ...Object.values(counts));
+  return h('div', { class: 'load', 'data-agent': id },
+    h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(n * 100 / max)}%` })),
+    h('span', {}, n === 1 ? t('mails_one') : t('mails_n', { n })));
+}
+
+async function refreshSummary() {
+  if (S.view !== 'today' || !S.plan || !S.data) return;
+  const day = S.day;
+  const sum = await api('GET', tq('summary?date=' + day));
+  if (S.view !== 'today' || day !== S.day) return;
+  S.summary = sum;
+  document.getElementById('tiles')?.replaceWith(summaryTiles());
+  document.querySelectorAll('.load[data-agent]').forEach((el) => el.replaceWith(loadBar(el.dataset.agent)));
+}
+
 PAGES.today = async (main) => {
   if (!S.day) S.day = todayIso();
-  const res = await api('GET', tq('plan?date=' + S.day));
+  const [res, sum] = await Promise.all([api('GET', tq('plan?date=' + S.day)), api('GET', tq('summary?date=' + S.day))]);
+  S.summary = sum;
   S.plan = res.plan; S.planSource = res.source; S.planReport = res.report; S.rotation = res.rotation || {};
   renderToday(main);
 };
@@ -283,6 +360,7 @@ function renderToday(main) {
       } }))));
   const ro = readOnlyBanner();
   if (ro) main.append(ro);
+  main.append(summaryTiles());
 
   if (plan.confirmed) {
     main.append(h('div', { class: 'banner ok' }, t('plan_confirmed', { by: plan.confirmed_by, at: (plan.confirmed_at || '').slice(11, 16) })));
@@ -304,7 +382,7 @@ function renderToday(main) {
         if (s === 'rotation') { st.reason = ''; st.exceptions = []; plan.intervals.forEach((iv) => { if (!iv.order.includes(a.id)) iv.order.push(a.id); }); }
         markDirty(); renderToday(main);
       } }, t('st_' + s))));
-    card.append(h('div', { class: 'row' }, h('span', { class: 'name' }, fullName(a)), h('span', { class: 'spacer' }), h('span', { class: 'tag' }, a.category)), seg);
+    card.append(h('div', { class: 'who-row' }, avatar(a), h('div', {}, h('div', { class: 'name' }, fullName(a)), h('div', { class: 'small muted' }, a.category))), seg, loadBar(a.id));
     if (st.state === 'excluded') {
       const reasons = t('reasons');
       const known = reasons.includes(st.reason);
@@ -343,6 +421,14 @@ function renderToday(main) {
     const inRotation = iv.order.filter((id) => plan.agents[id]?.state === 'rotation');
     const nextPos = isToday && S.rotation[key] !== undefined ? S.rotation[key] : null;
     const validOrder = iv.order.filter((id) => ids[id]);
+    // the engine skips whoever is not in rotation, so the marker does the same
+    let nextId = null;
+    if (nextPos !== null && plan.confirmed) {
+      for (let k = 0; k < validOrder.length && !nextId; k += 1) {
+        const id = validOrder[(nextPos + k) % validOrder.length];
+        if (plan.agents[id]?.state === 'rotation') nextId = id;
+      }
+    }
     validOrder.forEach((id, i) => {
       const st = plan.agents[id]?.state || 'absent';
       const skipped = st !== 'rotation';
@@ -351,7 +437,7 @@ function renderToday(main) {
         h('span', { class: 'handle', title: t('drag'), 'aria-hidden': 'true' }, '⠿'),
         h('span', { class: 'pos' }, pos),
         h('span', { class: 'who' }, fullName(ids[id]), ' ', skipped ? h('span', { class: 'tag' }, t('st_' + st)) : null,
-          nextPos !== null && iv.order.filter((x) => ids[x])[nextPos % Math.max(1, validOrder.length)] === id && plan.confirmed ? h('span', { class: 'next-marker' }, ' ← ' + t('rotation_next')) : null),
+          id === nextId ? h('span', { class: 'next-marker' }, t('rotation_next')) : null),
         editable ? h('button', { class: 'btn icon', title: t('move_up'), disabled: i === 0, onclick: () => { moveItem(iv.order, iv.order.indexOf(id), Math.max(0, iv.order.indexOf(id) - 1)); markDirty(); renderToday(main); } }, '↑') : null,
         editable ? h('button', { class: 'btn icon', title: t('move_down'), disabled: i === validOrder.length - 1, onclick: () => { const k = iv.order.indexOf(id); moveItem(iv.order, k, Math.min(iv.order.length - 1, k + 1)); markDirty(); renderToday(main); } }, '↓') : null,
         editable ? h('button', { class: 'btn icon', title: t('delete'), onclick: () => { iv.order = iv.order.filter((x) => x !== id); markDirty(); renderToday(main); } }, '✕') : null));
@@ -478,7 +564,7 @@ function renderAgents(main) {
     const open = S.openAgent === a.id;
     const item = h('div', { class: 'item' + (a.active === false ? ' off' : '') });
     item.append(h('div', { class: 'head', onclick: () => { S.openAgent = open ? '' : a.id; renderAgents(main); } },
-      h('span', { class: 'title' }, fullName(a)), h('span', { class: 'tag' }, a.category || fullName(a)),
+      avatar(a), h('span', { class: 'title' }, fullName(a)), h('span', { class: 'tag' }, a.category || fullName(a)),
       a.folder ? h('span', { class: 'tag' }, '📁 ' + a.folder) : null,
       h('span', { class: 'sub' }, (a.backups || []).filter((b) => ids[b]).length ? t('backups_line', { names: a.backups.filter((b) => ids[b]).map((b) => fullName(ids[b])).join(' → ') }) : ''),
       h('span', { class: 'spacer' }), h('span', { class: 'muted' }, open ? '▴' : '▾')));
@@ -683,39 +769,60 @@ function tester() {
 }
 
 // ── Journal ─────────────────────────────────────────────────────────────
-const JF = { day: '', agent: '', step: '' };
+const JF = { day: '', agent: '', step: '', q: '' };
+const JOURNAL_PAGE = 200;
+const plain = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 PAGES.journal = async (main) => {
   if (!JF.day) JF.day = todayIso();
   const r = await api('GET', tq('journal?date=' + JF.day));
   const ids = byId(S.data.agents);
-  main.append(h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, t('journal_title')), h('p', { class: 'muted' }, t('journal_hint'))),
-    h('div', { class: 'row' },
-      h('input', { type: 'date', value: JF.day, onchange: (e) => { JF.day = e.target.value || todayIso(); route(true); } }),
-      selectIn(JF.agent, [['', t('filter_agent') + ': ' + t('all')], ...S.data.agents.map((a) => [a.id, fullName(a)])], (v) => { JF.agent = v; route(true); }, { style: 'width:auto' }),
-      selectIn(JF.step, [['', t('filter_step') + ': ' + t('all')], ...['thread', 'name', 'rule', 'rule_only', 'rotation', 'fallback', 'manual', 'reassigned'].map((s) => [s, stepLabel(s)])], (v) => { JF.step = v; route(true); }, { style: 'width:auto' }),
-      h('button', { class: 'btn small', onclick: () => route(true) }, '↻'))));
-  let entries = r.entries.slice().reverse();
-  if (JF.agent) entries = entries.filter((e) => e.agent === JF.agent);
-  if (JF.step) entries = entries.filter((e) => (e.step || e.status) === JF.step || e.status === JF.step);
+  const all = r.entries.slice().reverse();
   const panel = h('section', { class: 'panel' });
-  if (!entries.length) { panel.append(h('p', { class: 'muted' }, t('journal_empty'))); main.append(panel); return; }
-  panel.append(h('p', { class: 'small muted' }, t('count_total', { n: entries.length })));
-  const table = h('table', { class: 'list' }, h('thead', {}, h('tr', {}, ['col_time', 'col_subject', 'col_from', 'col_to', 'col_how', 'col_cats'].map((c) => h('th', {}, t(c))))));
-  const tbody = h('tbody');
-  for (const e of entries) {
+  let limit = JOURNAL_PAGE;
+
+  const row = (e) => {
     const who = e.agent ? fullName(ids[e.agent]) : '—';
     const how = e.status === 'error' ? h('span', { class: 'tag bad' }, t('status_error')) : h('span', { class: 'tag' + (e.step === 'fallback' ? ' warn' : ' ok') }, stepLabel(e.step || e.status));
-    const tr = h('tr', { class: 'click' },
-      h('td', {}, (e.at || '').slice(11, 16)), h('td', {}, e.subject), h('td', { class: 'small muted' }, e.from),
-      h('td', {}, who, e.intended ? h('div', { class: 'small muted' }, t('via_backup', { name: fullName(ids[e.intended]) })) : null,
+    const cell = (label, attrs, ...children) => h('td', { 'data-label': t(label), ...attrs }, ...children);
+    const tr = h('tr', { class: 'click', tabindex: 0 },
+      cell('col_time', {}, (e.at || '').slice(11, 16)), cell('col_subject', { class: 'subject' }, e.subject), cell('col_from', { class: 'small muted' }, e.from),
+      cell('col_to', {}, who, e.intended ? h('div', { class: 'small muted' }, t('via_backup', { name: fullName(ids[e.intended]) })) : null,
         e.previous ? h('div', { class: 'small muted' }, '← ' + fullName(ids[e.previous])) : null),
-      h('td', {}, how), h('td', { class: 'small' }, (e.categories || []).join(', '), e.folder ? ' 📁 ' + e.folder : ''));
-    const detail = h('tr', { class: 'hidden' }, h('td', { colspan: 6 }, e.error ? h('div', { class: 'banner bad small' }, errText(e.error)) : null, traceList(e.trace), h('div', { class: 'small muted' }, `PC: ${e.pc || ''} · ${e.received || ''}`)));
-    tr.addEventListener('click', () => detail.classList.toggle('hidden'));
-    tbody.append(tr, detail);
-  }
-  table.append(tbody);
-  panel.append(table);
+      cell('col_how', {}, how), cell('col_cats', { class: 'small' }, (e.categories || []).join(', '), e.folder ? ' 📁 ' + e.folder : ''));
+    let detail = null;
+    const toggle = () => {
+      if (detail) { detail.remove(); detail = null; return; }
+      detail = h('tr', { class: 'detail' }, h('td', { colspan: 6 }, e.error ? h('div', { class: 'banner bad small' }, errText(e.error)) : null, traceList(e.trace), h('div', { class: 'small muted' }, `PC: ${e.pc || ''} · ${e.received || ''}`)));
+      tr.after(detail);
+    };
+    tr.addEventListener('click', toggle);
+    tr.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') toggle(); });
+    return tr;
+  };
+
+  const draw = () => {
+    const needle = plain(JF.q);
+    const entries = all.filter((e) => (!JF.agent || e.agent === JF.agent)
+      && (!JF.step || (e.step || e.status) === JF.step || e.status === JF.step)
+      && (!needle || plain(`${e.subject} ${e.from} ${(e.categories || []).join(' ')}`).includes(needle)));
+    panel.innerHTML = '';
+    if (!entries.length) { panel.append(h('div', { class: 'empty' }, icon('journal'), h('p', {}, all.length ? t('journal_no_match') : t('journal_empty')))); return; }
+    panel.append(h('p', { class: 'small muted' }, t('count_total', { n: entries.length })));
+    panel.append(h('table', { class: 'list journal' },
+      h('thead', {}, h('tr', {}, ['col_time', 'col_subject', 'col_from', 'col_to', 'col_how', 'col_cats'].map((c) => h('th', {}, t(c))))),
+      h('tbody', {}, entries.slice(0, limit).map(row))));
+    if (entries.length > limit) panel.append(h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: () => { limit += JOURNAL_PAGE; draw(); } }, t('show_more', { n: entries.length - limit }))));
+  };
+
+  main.append(h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, t('journal_title')), h('p', { class: 'muted' }, t('journal_hint'))),
+    h('div', { class: 'row filters' },
+      h('input', { type: 'search', class: 'search', value: JF.q, placeholder: t('search'), 'aria-label': t('search'), oninput: (e) => { JF.q = e.target.value; limit = JOURNAL_PAGE; draw(); } }),
+      h('input', { type: 'date', value: JF.day, onchange: (e) => { JF.day = e.target.value || todayIso(); route(true); } }),
+      selectIn(JF.agent, [['', t('filter_agent') + ': ' + t('all')], ...S.data.agents.map((a) => [a.id, fullName(a)])], (v) => { JF.agent = v; limit = JOURNAL_PAGE; draw(); }, { style: 'width:auto' }),
+      selectIn(JF.step, [['', t('filter_step') + ': ' + t('all')], ...['thread', 'name', 'rule', 'rule_only', 'rotation', 'fallback', 'manual', 'reassigned'].map((s) => [s, stepLabel(s)])], (v) => { JF.step = v; limit = JOURNAL_PAGE; draw(); }, { style: 'width:auto' }),
+      h('button', { class: 'btn small', onclick: () => route(true), title: t('refresh'), 'aria-label': t('refresh') }, '↻'))));
+  draw();
   main.append(panel);
 };
 

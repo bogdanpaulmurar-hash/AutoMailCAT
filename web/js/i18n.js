@@ -1,6 +1,10 @@
 // Interface texts in Romanian and English.
 const TEXTS = {
   ro: {
+    theme: 'Temă', theme_auto: 'Automat', theme_light: 'Luminos', theme_dark: 'Întunecat',
+    kpi_rotation: 'agenți în rotație', kpi_total: 'mailuri alocate', kpi_waiting: 'așteaptă confirmarea', kpi_fallback: 'de verificat', kpi_errors: 'erori',
+    mails_one: '1 mail', mails_n: '{n} mailuri', search: 'Caută în subiect, expeditor, categorii…', refresh: 'Reîncarcă',
+    show_more: 'Arată mai multe ({n} rămase)', journal_no_match: 'Niciun mail nu se potrivește cu filtrele.',
     app_tagline: 'Alocarea mailurilor din căsuța partajată',
     nav_today: 'Ziua de azi', nav_agents: 'Agenți', nav_rules: 'Reguli', nav_journal: 'Jurnal', nav_team: 'Echipă',
     nav_setup: 'Instalare', nav_guide: 'Ghid', nav_demo: 'Demo',
@@ -153,6 +157,10 @@ const TEXTS = {
     err_no_plan: 'Ziua nu are încă un plan salvat.', err_generic: 'Eroare: {x}', err_network: 'Aplicația nu răspunde. Rulează?',
   },
   en: {
+    theme: 'Theme', theme_auto: 'Auto', theme_light: 'Light', theme_dark: 'Dark',
+    kpi_rotation: 'agents in rotation', kpi_total: 'mails assigned', kpi_waiting: 'waiting for confirmation', kpi_fallback: 'to check', kpi_errors: 'errors',
+    mails_one: '1 mail', mails_n: '{n} mails', search: 'Search subject, sender, categories…', refresh: 'Reload',
+    show_more: 'Show more ({n} left)', journal_no_match: 'No mail matches the filters.',
     app_tagline: 'Assigning the mails of the shared mailbox',
     nav_today: 'Today', nav_agents: 'Agents', nav_rules: 'Rules', nav_journal: 'Journal', nav_team: 'Team',
     nav_setup: 'Setup', nav_guide: 'Guide', nav_demo: 'Demo',

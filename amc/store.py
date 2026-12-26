@@ -63,10 +63,13 @@ def write_json(path: Path, data) -> None:
     os.replace(tmp, path)
 
 
+# path -> ((mtime_ns, size), entries); shared by the engine and the interface
+_JOURNAL_CACHE: dict[str, tuple[tuple[int, int], list]] = {}
+
+
 class TeamStore:
     def __init__(self, folder: Path | str):
         self.folder = Path(folder)
-        self._thread_cache: tuple[float, dict] = (0.0, {})
 
     # ── paths ───────────────────────────────────────────────────────────
     def path(self, name: str) -> Path:
@@ -183,7 +186,18 @@ class TeamStore:
                 time.sleep(0.25 * (attempt + 1))
 
     def journal(self, day: date) -> list[dict]:
+        """Entries of one day. The entries are cached and shared: do not change them."""
         path = self.journal_path(day)
+        key = str(path)
+        try:
+            st = os.stat(path)
+        except FileNotFoundError:
+            _JOURNAL_CACHE.pop(key, None)
+            return []
+        stamp = (st.st_mtime_ns, st.st_size)
+        cached = _JOURNAL_CACHE.get(key)
+        if cached and cached[0] == stamp:
+            return list(cached[1])
         out = []
         try:
             with open(path, encoding="utf-8") as fh:
@@ -195,8 +209,9 @@ class TeamStore:
                         except ValueError:
                             continue
         except FileNotFoundError:
-            pass
-        return out
+            return []
+        _JOURNAL_CACHE[key] = (stamp, out)
+        return list(out)
 
     def processed_ids(self, days: int = 3) -> set[str]:
         today = date.today()
@@ -208,21 +223,33 @@ class TeamStore:
         return ids
 
     def thread_owners(self, days: int = 30) -> dict:
-        """conversation id -> agent id, newest wins (cached for a minute)."""
-        stamp, cached = self._thread_cache
-        if time.time() - stamp < 60:
-            return cached
+        """conversation id -> agent id, newest wins."""
         owners: dict = {}
         today = date.today()
         for back in range(days, -1, -1):
             for e in self.journal(today - timedelta(days=back)):
                 if e.get("conv") and e.get("agent") and e.get("status") in ("ok", "manual", "reassigned"):
                     owners[e["conv"]] = e["agent"]
-        self._thread_cache = (time.time(), owners)
         return owners
 
-    def forget_thread_cache(self):
-        self._thread_cache = (0.0, {})
+    def day_summary(self, day: date) -> dict:
+        """Counts for the Today page: each mail once, with its latest assignment."""
+        latest, errors = {}, set()
+        for e in self.journal(day):
+            if not e.get("id"):
+                continue
+            if e.get("status") in ("ok", "manual", "reassigned"):
+                latest[e["id"]] = e
+                errors.discard(e["id"])
+            elif e.get("status") == "error":
+                errors.add(e["id"])
+        by_agent: dict = {}
+        for e in latest.values():
+            if e.get("agent"):
+                by_agent[e["agent"]] = by_agent.get(e["agent"], 0) + 1
+        return {"total": len(latest), "by_agent": by_agent,
+                "fallback": sum(1 for e in latest.values() if e.get("step") == "fallback"),
+                "errors": len(errors)}
 
     # ── engine lock ─────────────────────────────────────────────────────
     def read_lock(self) -> dict:
