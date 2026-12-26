@@ -313,6 +313,10 @@ def r_journal(h: Handler, q, b):
     return {"entries": store.journal(day)[-2000:], "date": day.isoformat()}
 
 
+def r_summary(h: Handler, q, b):
+    return h.app.store(h._tid(q)).day_summary(_day(q))
+
+
 def r_test(h: Handler, q, b):
     """Dry run of the decision for a mail typed in the interface (nothing is changed)."""
     store = h.app.store(h._tid(q))
@@ -478,6 +482,7 @@ ROUTES = {
     ("POST", "/api/report/send"): r_report_send,
     ("POST", "/api/report/preview"): r_report_preview,
     ("GET", "/api/journal"): r_journal,
+    ("GET", "/api/summary"): r_summary,
     ("POST", "/api/test"): r_test,
     ("GET", "/api/folders"): r_folders,
     ("POST", "/api/categories"): r_categories,

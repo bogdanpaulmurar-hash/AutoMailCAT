@@ -77,6 +77,7 @@ class _ItemsEvents:
 
 class OutlookMailbox:
     is_demo = False
+    want_thread = True          # the engine turns it off when the team does not follow conversations
 
     def __init__(self, mailbox: str, source_folder: str = "", start_outlook: bool = False):
         self.mailbox_name = mailbox.strip()
@@ -280,7 +281,7 @@ class OutlookMailbox:
             "conversation_id": str(getattr(item, "ConversationID", "") or ""),
             "categories": split_categories(item.Categories),
             "folder": str(item.Parent.FolderPath),
-            "thread": self._thread(item, entry_id),
+            "thread": self._thread(item, entry_id) if self.want_thread else [],
         }
 
     def _thread(self, item, entry_id: str) -> list[dict]:

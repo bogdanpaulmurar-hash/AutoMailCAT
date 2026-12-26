@@ -60,6 +60,7 @@ class TeamWorker:
         self.last_sweep = ""
         self.counts = {"ok": 0, "error": 0}
         self._seen: dict[str, int] = {}         # entry id -> attempts (this session)
+        self._held: set[str] = set()            # read once, waiting for the confirmation of the day
         self._last_heartbeat = 0.0
         self._next_sweep = 0.0
         self._sweep_requested = True
@@ -231,10 +232,18 @@ class TeamWorker:
         self._next_sweep = time.time() + team["sweep_minutes"] * 60
         processed = self.store.processed_ids(max(1, team["lookback_days"]) + 1)
         waiting = 0
+        plan = effective_plan(self.store, team, date.today())
+        holding = plan is None or (not plan.get("confirmed") and team.get("before_confirmation", "wait") == "wait")
+        if not holding:
+            self._held.clear()
         for entry_id in self.mailbox.scan(since_for(team["lookback_days"])):
             if entry_id in processed or self._seen.get(entry_id, 0) >= 3:
                 continue
+            if holding and entry_id in self._held:
+                waiting += 1                # reading a mail through Outlook is slow: once is enough
+                continue
             if self._process(entry_id, team) == "wait":
+                self._held.add(entry_id)
                 waiting += 1
         self.waiting = waiting
         self.last_sweep = now_iso()
@@ -242,6 +251,7 @@ class TeamWorker:
     def _process(self, entry_id: str, team: dict) -> str:
         if self._seen.get(entry_id, 0) >= 3:
             return "skip"
+        self.mailbox.want_thread = team.get("use_thread", True)
         mail = self.mailbox.read(entry_id)
         if mail is None:
             return "skip"
@@ -282,7 +292,6 @@ class TeamWorker:
         self._seen[entry_id] = 3
         self.counts["ok"] += 1
         self.store.journal_append(day, self._entry(mail, new_id, "ok", decision=decision))
-        self.store.forget_thread_cache()
         return "ok"
 
     @staticmethod
